@@ -6,3 +6,7 @@ uploads/
 .pytest_cache/
 .vscode/
 .idea/
+
+*.pdf
+*.docx
+samples/
