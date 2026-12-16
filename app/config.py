@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     max_upload_mb: int = 5
-
+    llm_model: str = "claude-haiku-5-5"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

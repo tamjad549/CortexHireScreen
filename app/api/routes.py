@@ -1,8 +1,9 @@
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.concurrency import run_in_threadpool
+import csv
+import io
 
-from app.config import get_settings
-from app.schemas import RankResponse
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
+from app.schemas import QuestionRequest, QuestionResponse, RankResponse
+from app.services.questions import generate_questions
 from app.services.parser import extract_text
 from app.services.ranking import rank_candidates
 from app.services.skills import extract_skills
@@ -47,4 +48,23 @@ async def rank(
         job_skills=extract_skills(job_description),
         results=results,
         skipped=skipped,
+    )
+@router.post("/questions", response_model=QuestionResponse)
+async def questions(req: QuestionRequest):
+    return await run_in_threadpool(
+        generate_questions, req.job_description, req.name,
+        req.matched_skills, req.missing_skills, req.count,
+    )
+
+
+@router.post("/report")
+def report(data: RankResponse):
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Rank", "Candidate", "Score", "Semantic", "Matched skills", "Missing skills"])
+    for i, r in enumerate(data.results, 1):
+        w.writerow([i, r.name, r.score, r.semantic, ", ".join(r.matched_skills), ", ".join(r.missing_skills)])
+    return Response(
+        buf.getvalue(), media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=shortlist.csv"},
     )
