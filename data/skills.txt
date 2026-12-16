@@ -1,0 +1,67 @@
+Python
+Java
+C++
+C#
+JavaScript
+TypeScript
+SQL
+MySQL
+PostgreSQL
+MongoDB
+R
+MATLAB
+HTML
+CSS
+React
+Node.js
+FastAPI
+Flask
+Django
+Streamlit
+Machine Learning
+Deep Learning
+Artificial Intelligence
+Natural Language Processing
+NLP
+Computer Vision
+Data Science
+Data Analysis
+Data Visualization
+Statistics
+Pandas
+NumPy
+SciPy
+Matplotlib
+Seaborn
+Plotly
+Scikit-learn
+TensorFlow
+Keras
+PyTorch
+OpenCV
+spaCy
+NLTK
+Hugging Face
+Transformers
+LLM
+Prompt Engineering
+Fuzzy Logic
+Neural Networks
+Power BI
+Tableau
+Excel
+Jupyter Notebook
+Git
+GitHub
+Docker
+Linux
+REST API
+AWS
+Azure
+Google Cloud
+Agile
+Scrum
+Problem Solving
+Communication
+Teamwork
+Leaderships
