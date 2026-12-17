@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#5b2d91">
+    <meta name="description" content="A focused workspace for matching resumes to open roles.">
+    <title>Cortex HireScreen | Candidate workspace</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <script type="module" src="/static/js/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Cortex HireScreen home">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span><strong>Cortex HireScreen</strong><small>AI-powered CV screening</small></span>
+      </a>
+      <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">API docs <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="workspace">
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">HIRING WORKSPACE</p>
+          <h1 id="page-title">Find the right fit, faster.</h1>
+          <p class="hero-copy">Compare resumes with the role, then review every signal before you decide.</p>
+        </div>
+        <div class="hero-mark" aria-hidden="true"><span>01</span><i></i><span>02</span><i></i><span>03</span></div>
+      </section>
+
+      <div id="error-banner" class="banner banner-error" role="alert" hidden></div>
+      <nav class="step-nav" aria-label="Hiring steps">
+        <button type="button" class="step-link is-active" data-step-nav="job"><span>1</span><span>Job details</span></button>
+        <div class="step-line" aria-hidden="true"></div>
+        <button type="button" class="step-link" data-step-nav="resumes"><span>2</span><span>Resumes</span></button>
+        <div class="step-line" aria-hidden="true"></div>
+        <button type="button" class="step-link" data-step-nav="results"><span>3</span><span>Review</span></button>
+      </nav>
+
+      <section id="job-panel" class="panel" aria-labelledby="job-heading">
+        <div class="panel-heading">
+          <div><p class="eyebrow">STEP 01</p><h2 id="job-heading">Set up the role</h2></div>
+          <span class="step-count">01 <span>/ 03</span></span>
+        </div>
+        <div class="field-row saved-row">
+          <label class="field grow" for="saved-jobs">Saved job postings
+            <select id="saved-jobs"><option value="">Create a new posting</option></select>
+          </label>
+          <button id="new-job" class="button button-quiet" type="button">New posting</button>
+        </div>
+        <label class="field" for="job-title">Job title <span class="optional">Optional</span>
+          <input id="job-title" type="text" maxlength="200" placeholder="e.g. Machine Learning Engineer" autocomplete="off">
+        </label>
+        <label class="field" for="job-description">Job description
+          <textarea id="job-description" rows="6" minlength="20" maxlength="20000" placeholder="Describe the role, responsibilities, and the skills that matter most…" required></textarea>
+        </label>
+        <div class="field-meta"><span>At least 20 characters</span><span id="char-count">0 / 20,000</span></div>
+        <div class="button-row job-actions">
+          <button id="save-job" class="button button-secondary" type="button">Save job</button>
+          <button id="delete-job" class="button button-danger-quiet" type="button" disabled>Delete posting</button>
+          <button id="to-resumes" class="button button-primary" type="button">Continue to resumes <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <section id="resumes-panel" class="panel" aria-labelledby="resumes-heading" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">STEP 02</p><h2 id="resumes-heading">Add resumes</h2><p class="section-copy">PDF or DOCX · up to 20 files · 5 MB per file</p></div>
+          <span class="step-count">02 <span>/ 03</span></span>
+        </div>
+        <label id="dropzone" class="dropzone" for="resume-files">
+          <span class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <strong>Drop resumes here, or <span>browse files</span></strong>
+          <small>PDF and DOCX files only</small>
+          <input id="resume-files" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple aria-label="Choose PDF or DOCX resumes">
+        </label>
+        <div class="file-list-heading"><h3>Selected files <span id="file-count" class="count-pill">0</span></h3><button id="clear-files" class="text-button" type="button" disabled>Clear all</button></div>
+        <ul id="file-list" class="file-list" aria-live="polite"></ul>
+        <div class="button-row upload-actions">
+          <button id="back-to-job" class="button button-quiet" type="button">← Back</button>
+          <button id="rank-button" class="button button-primary" type="button" disabled><span class="button-label">Rank candidates</span><span class="spinner" aria-hidden="true" hidden></span></button>
+        </div>
+      </section>
+
+      <section id="results-panel" class="panel results-panel" aria-labelledby="results-heading" hidden>
+        <div class="panel-heading results-title-row">
+          <div><p class="eyebrow">STEP 03</p><h2 id="results-heading">Candidate review</h2><p id="results-summary" class="section-copy"></p></div>
+          <span class="step-count">03 <span>/ 03</span></span>
+        </div>
+        <div id="job-skill-wrap" class="job-skills-wrap" hidden><span class="subtle-label">ROLE SKILLS</span><div id="job-skills" class="chip-row"></div></div>
+        <div id="skipped-wrap" class="skipped-wrap" hidden><h3>Files not included</h3><ul id="skipped-list"></ul></div>
+        <div class="toolbar" aria-label="Filter and sort candidates">
+          <label class="toolbar-control search-control"><span class="sr-only">Search candidates</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" stroke-width="1.6"/><path d="m13.2 13.2 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="candidate-search" type="search" placeholder="Search candidates…"></label>
+          <label class="toolbar-control"><span class="sr-only">Sort candidates</span><select id="sort-candidates"><option value="score">Sort: Best match</option><option value="experience">Sort: Experience</option><option value="name">Sort: Name</option></select></label>
+          <label class="toolbar-control"><span class="sr-only">Filter by decision</span><select id="filter-candidates"><option value="all">All candidates</option><option value="shortlisted">Shortlisted</option><option value="rejected">Rejected</option></select></label>
+          <button id="download-report" class="button button-secondary" type="button"><span aria-hidden="true">↓</span> Download CSV</button>
+          <button id="start-over" class="button button-quiet" type="button">Start over</button>
+        </div>
+        <div id="candidate-list" class="candidate-list" aria-live="polite"></div>
+        <div id="empty-results" class="empty-state" hidden>
+          <div class="empty-illustration" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="35" fill="var(--brand-tint)"/><path d="M27 30h26M27 40h19M27 50h11" stroke="var(--brand)" stroke-width="3" stroke-linecap="round"/><circle cx="54" cy="53" r="9" fill="var(--surface)" stroke="var(--brand)" stroke-width="2"/><path d="m61 60 6 6" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+          <h3>No candidates match these filters</h3><p>Try another search or switch the decision filter back to all.</p>
+        </div>
+      </section>
+      <footer class="footer"><span>Thoughtful hiring starts with better signals.</span><a href="/docs" target="_blank" rel="noreferrer">Cortex HireScreen API</a></footer>
+    </main>
+
+    <dialog id="questions-dialog" class="questions-dialog" aria-labelledby="questions-title">
+      <div class="dialog-heading"><div><p class="eyebrow">INTERVIEW PREP</p><h2 id="questions-title">Tailored questions</h2><p id="question-candidate" class="section-copy"></p></div><button id="close-questions" class="icon-button" type="button" aria-label="Close questions">×</button></div>
+      <div class="source-line"><span id="question-source" class="source-badge">Template</span><button id="copy-questions" class="text-button" type="button">Copy questions</button></div>
+      <ol id="question-list" class="question-list"></ol>
+    </dialog>
+    <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+  </body>
+</html>

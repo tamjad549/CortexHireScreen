@@ -7,11 +7,11 @@ import numpy as np
 import pytest
 from docx import Document
 from fastapi.testclient import TestClient
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from app.api import rank as rank_api
 from app.main import app
 from app.services import questions, ranking, store
-from app.services.parser import extract_text as parse_document
 
 
 class FakeEmbeddingModel:
@@ -45,6 +45,26 @@ def make_docx(text="Python SQL developer with 5 years of experience"):
     return output.getvalue()
 
 
+def make_pdf(text="Python SQL engineer with 5 years of experience"):
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=300, height=300)
+    font = DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"),
+        NameObject("/Subtype"): NameObject("/Type1"),
+        NameObject("/BaseFont"): NameObject("/Helvetica"),
+    })
+    font_ref = writer._add_object(font)
+    page[NameObject("/Resources")] = DictionaryObject({
+        NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_ref}),
+    })
+    stream = DecodedStreamObject()
+    stream.set_data(f"BT /F1 12 Tf 20 200 Td ({text}) Tj ET".encode("utf-8"))
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
 def create_job(client):
     response = client.post(
         "/api/jobs",
@@ -54,23 +74,15 @@ def create_job(client):
     return response.json()
 
 
-def test_job_crud_and_rank_against_selected_job(client, monkeypatch):
+def test_job_crud_and_rank_against_selected_job(client):
     job = create_job(client)
-    original_parser = parse_document
-
-    def parse_pdf_for_endpoint(name, contents):
-        if name.lower().endswith(".pdf"):
-            return "Python SQL engineer with 5 years of experience"
-        return original_parser(name, contents)
-
-    monkeypatch.setattr(rank_api, "extract_text", parse_pdf_for_endpoint)
     response = client.post(
         "/api/rank",
         data={"job_id": job["job_id"]},
         files=[
             ("files", ("candidate.docx", make_docx(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")),
             ("files", ("candidate.docx", make_docx(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")),
-            ("files", ("candidate.pdf", b"mock PDF bytes", "application/pdf")),
+            ("files", ("candidate.pdf", make_pdf(), "application/pdf")),
         ],
     )
     assert response.status_code == 200
@@ -88,7 +100,7 @@ def test_job_crud_and_rank_against_selected_job(client, monkeypatch):
 
 def test_upload_limits_and_invalid_files(client, monkeypatch):
     job = create_job(client)
-    monkeypatch.setattr(rank_api, "get_settings", lambda: SimpleNamespace(max_upload_mb=1))
+    monkeypatch.setattr("app.api.rank.get_settings", lambda: SimpleNamespace(max_upload_mb=1))
 
     over_limit = client.post(
         "/api/rank",
@@ -215,3 +227,10 @@ def test_delete_job(client):
     job = create_job(client)
     assert client.delete(f"/api/jobs/{job['job_id']}").status_code == 204
     assert client.get(f"/api/jobs/{job['job_id']}").status_code == 404
+
+
+def test_root_serves_frontend(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Cortex HireScreen" in response.text
+    assert client.get("/static/js/app.js").status_code == 200
