@@ -10,3 +10,6 @@ uploads/
 *.pdf
 *.docx
 samples/
+data/hire_screen.json
+data/hire_screen.json.tmp
+.pytest-runtime/

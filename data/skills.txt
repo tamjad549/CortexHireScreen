@@ -22,7 +22,6 @@ Machine Learning
 Deep Learning
 Artificial Intelligence
 Natural Language Processing
-NLP
 Computer Vision
 Data Science
 Data Analysis
@@ -43,7 +42,6 @@ spaCy
 NLTK
 Hugging Face
 Transformers
-LLM
 Prompt Engineering
 Fuzzy Logic
 Neural Networks
@@ -64,4 +62,242 @@ Scrum
 Problem Solving
 Communication
 Teamwork
-Leaderships
+Leadership
+GitLab
+Bitbucket
+CI/CD
+Continuous Integration
+Continuous Delivery
+Kubernetes
+Terraform
+Ansible
+Azure DevOps
+Google Kubernetes Engine
+Amazon SageMaker
+Amazon S3
+AWS Lambda
+Azure Machine Learning
+Vertex AI
+Databricks
+Apache Spark
+PySpark
+Hadoop
+Apache Kafka
+Apache Airflow
+dbt
+Snowflake
+BigQuery
+Redshift
+Elasticsearch
+Redis
+Cassandra
+SQLite
+Oracle Database
+Microsoft SQL Server
+GraphQL
+gRPC
+WebSockets
+OAuth
+JWT
+Microservices
+System Design
+Algorithms
+Data Structures
+Object-Oriented Programming
+Functional Programming
+Software Testing
+Unit Testing
+Integration Testing
+Pytest
+Playwright
+Selenium
+Postman
+OpenAPI
+Pydantic
+SQLAlchemy
+Alembic
+Celery
+RabbitMQ
+Linux Administration
+Bash
+PowerShell
+GitHub Actions
+Jenkins
+GitHub
+Agile Methodology
+Kanban
+Project Management
+Technical Writing
+Mentoring
+Critical Thinking
+Time Management
+Data Engineering
+Data Cleaning
+Data Wrangling
+Exploratory Data Analysis
+ETL
+ELT
+Data Warehousing
+Data Modeling
+Business Intelligence
+Looker
+Apache Superset
+Qlik Sense
+Google Analytics
+A/B Testing
+Hypothesis Testing
+Regression Analysis
+Time Series Analysis
+Bayesian Statistics
+Linear Algebra
+Calculus
+Probability
+Optimization
+Feature Engineering
+Feature Selection
+Model Evaluation
+Model Deployment
+MLOps
+MLflow
+Weights & Biases
+Kubeflow
+ONNX
+ONNX Runtime
+XGBoost
+LightGBM
+CatBoost
+Gradient Boosting
+Random Forest
+Support Vector Machines
+Clustering
+Dimensionality Reduction
+Recommender Systems
+Reinforcement Learning
+Supervised Learning
+Unsupervised Learning
+Semi-Supervised Learning
+Transfer Learning
+Federated Learning
+Generative AI
+Large Language Models
+Retrieval-Augmented Generation
+Vector Databases
+Pinecone
+Weaviate
+Chroma
+FAISS
+LangChain
+LlamaIndex
+Hugging Face Hub
+OpenAI API
+Anthropic API
+Google Gemini
+Prompt Design
+Fine-Tuning
+Quantization
+Embeddings
+Tokenization
+Semantic Search
+Information Retrieval
+Text Classification
+Named Entity Recognition
+Sentiment Analysis
+Text Summarization
+Machine Translation
+Speech Recognition
+Speech Synthesis
+OCR
+Image Classification
+Object Detection
+Image Segmentation
+Face Recognition
+Generative Adversarial Networks
+Diffusion Models
+Stable Diffusion
+YOLO
+Scikit-image
+Pillow
+PyTorch Lightning
+JAX
+Flax
+Theano
+Shiny
+Dash
+Gradio
+Panel
+Java
+Kotlin
+Swift
+Go
+Rust
+Ruby
+PHP
+Scala
+Perl
+Julia
+Lua
+Objective-C
+Dart
+Flutter
+Android
+iOS
+Vue.js
+Angular
+Next.js
+Nuxt.js
+Svelte
+Express.js
+NestJS
+Spring Boot
+ASP.NET Core
+Laravel
+Ruby on Rails
+Tailwind CSS
+Bootstrap
+Sass
+Webpack
+Vite
+RESTful Services
+JSON
+XML
+HTML5
+CSS3
+Responsive Design
+Accessibility
+Web Security
+OWASP
+TCP/IP
+DNS
+Networking
+Cybersecurity
+Encryption
+Identity and Access Management
+Monitoring
+Prometheus
+Grafana
+Datadog
+Sentry
+Logging
+Apache Flink
+Apache Beam
+Apache Hadoop
+Apache Hive
+Apache NiFi
+Airbyte
+Fivetran
+Prefect
+Dagster
+Vector Search
+PostGIS
+Neo4j
+Graph Databases
+Data Governance
+Data Quality
+Data Privacy
+GDPR
+Scrum Master
+Stakeholder Management
+Requirements Analysis
+Product Management
+User Research
+Design Thinking

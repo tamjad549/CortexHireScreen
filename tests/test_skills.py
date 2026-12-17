@@ -10,6 +10,11 @@ def test_no_skills():
     assert extract_skills("Nothing relevant here") == []
 
 
+def test_skill_aliases_return_canonical_names():
+    found = extract_skills("Built ML and NLP tools with JS and sklearn.")
+    assert {"Machine Learning", "Natural Language Processing", "JavaScript", "Scikit-learn"} <= set(found)
+
+
 def test_experience_years():
     assert extract_experience_years("3 years of Python, 5+ years of SQL") == 5
     assert extract_experience_years("fresh graduate") == 0

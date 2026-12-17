@@ -1,4 +1,5 @@
 import re
+import json
 from functools import lru_cache
 from pathlib import Path
 
@@ -6,6 +7,7 @@ import spacy
 from spacy.matcher import PhraseMatcher
 
 SKILLS_FILE = Path(__file__).resolve().parents[2] / "data" / "skills.txt"
+ALIASES_FILE = Path(__file__).resolve().parents[2] / "data" / "skill_aliases.json"
 
 
 @lru_cache
@@ -16,9 +18,16 @@ def _load():
         for s in SKILLS_FILE.read_text(encoding="utf-8").splitlines()
         if s.strip()
     ]
+    aliases = json.loads(ALIASES_FILE.read_text(encoding="utf-8")) if ALIASES_FILE.exists() else {}
     matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
-    matcher.add("SKILL", [nlp.make_doc(s) for s in skills])
-    canon = {nlp.make_doc(s).text.lower(): s for s in skills}
+    patterns = []
+    canon = {}
+    for skill in skills:
+        for phrase in [skill, *aliases.get(skill, [])]:
+            normalized = nlp.make_doc(phrase).text.lower()
+            patterns.append(nlp.make_doc(phrase))
+            canon[normalized] = skill
+    matcher.add("SKILL", patterns)
     return nlp, matcher, canon
 
 

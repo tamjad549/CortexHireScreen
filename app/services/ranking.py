@@ -1,10 +1,11 @@
 from functools import lru_cache
+from uuid import uuid4
 
 import numpy as np
 from fastembed import TextEmbedding
 
 from app.config import get_settings
-from app.services.skills import extract_skills
+from app.services.skills import extract_experience_years, extract_skills
 
 MAX_CHARS = 4000
 
@@ -41,8 +42,10 @@ def rank_candidates(job_text: str, resumes: dict[str, str]) -> list[dict]:
         results.append(
             {
                 "name": name,
+                "candidate_id": str(uuid4()),
                 "score": round(score * 100, 1),
                 "semantic": round(semantic * 100, 1),
+                "experience_years": extract_experience_years(resumes[name]),
                 "matched_skills": matched,
                 "missing_skills": missing,
             }

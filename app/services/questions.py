@@ -18,6 +18,12 @@ def _template(matched: list[str], missing: list[str], n: int) -> list[str]:
     qs += [
         "Describe a time you explained a technical idea to a non-technical person.",
         "Walk me through the hardest problem you solved recently.",
+        "How do you decide what to work on first when priorities compete?",
+        "Tell me about a time you received difficult feedback and how you responded.",
+        "Describe a project outcome you are especially proud of and how you measured it.",
+        "How do you collaborate when a project depends on people with different expertise?",
+        "What would you want to learn first in this role, and how would you approach it?",
+        "Tell me about a mistake that changed how you approach your work.",
     ]
     return qs[:n]
 
@@ -45,4 +51,4 @@ def generate_questions(job_description: str, name: str, matched: list[str], miss
         qs = [str(q) for q in json.loads(text)][:n]
         return {"source": "llm", "questions": qs}
     except Exception:
-        return {"source": "template (llm failed)", "questions": _template(matched, missing, n)}
+        return {"source": "template", "questions": _template(matched, missing, n)}
