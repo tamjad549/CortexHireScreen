@@ -3,5 +3,10 @@ venv/
 .env
 __pycache__/
 *.pyc
+*.pdf
+*.docx
+data/hire_screen.json
+data/hire_screen.json.tmp
 uploads/
 tests/
+docs/

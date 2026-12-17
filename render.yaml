@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: cortex-hirescreen
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: MAX_UPLOAD_MB
+        value: "5"
+      - key: HIRESCREEN_DATA_FILE
+        value: data/hire_screen.json

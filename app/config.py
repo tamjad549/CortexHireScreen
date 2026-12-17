@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     max_upload_mb: int = 5
     llm_model: str = "claude-haiku-5-5"
     hirescreen_data_file: str = "data/hire_screen.json"
-    cors_origins: str = "*"
+    cors_origins: str = ""
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

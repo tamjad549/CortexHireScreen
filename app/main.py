@@ -10,6 +10,8 @@ from app.config import get_settings
 app = FastAPI(title="Cortex HireScreen", version="0.1.0")
 settings = get_settings()
 origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
+if not origins and settings.app_env.lower() == "development":
+    origins = ["*"]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
