@@ -98,7 +98,7 @@ Then open `http://127.0.0.1:8000/`. The image uses `python:3.14-slim`, pre-downl
 
 ## Render deploy
 
-The included `render.yaml` defines a free Docker web service with `/health` as the health check. Create the service from the GitHub repository and deploy it through Render. Add `LLM_API_KEY` in the Render dashboard only if live Anthropic questions are needed. Render's free service has ephemeral storage: jobs and feedback in `data/hire_screen.json` may be lost after a restart or deploy. Use a hosting plan with persistent storage and point `HIRESCREEN_DATA_FILE` at its mounted path if this data must persist.
+The included `render.yaml` defines a free Docker web service with `/health` as the health check. Create the service from the GitHub repository and deploy it through Render. Add `LLM_API_KEY` in the Render dashboard only if live Anthropic questions are needed. Render free web services spin down after 15 minutes without traffic, and their filesystem is ephemeral; jobs and feedback in `data/hire_screen.json` may be lost after a spin-down, restart, or deploy. Free web services do not support persistent disks. Use a paid hosting plan with persistent storage and point `HIRESCREEN_DATA_FILE` at its mounted path if this data must persist.
 
 ## Limitations and roadmap
 
