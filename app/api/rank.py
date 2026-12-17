@@ -68,7 +68,7 @@ async def rank(
         resumes[name] = text
 
     if not resumes:
-        if skipped and all("per-file limit" in message for message in skipped.values()):
+        if any("per-file limit" in message for message in skipped.values()):
             raise HTTPException(413, "Every uploaded resume exceeds the per-file size limit")
         details = "; ".join(f"{name}: {message}" for name, message in skipped.items())
         raise HTTPException(422, f"No valid resumes found. {details}")
