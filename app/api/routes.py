@@ -1,6 +1,7 @@
+﻿from fastapi.concurrency import run_in_threadpool
 import csv
 import io
-
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from app.schemas import QuestionRequest, QuestionResponse, RankResponse
 from app.services.questions import generate_questions
