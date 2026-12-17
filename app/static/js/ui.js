@@ -119,7 +119,8 @@ function candidateCard(candidate, index) {
   const note = element("input", "note-input");
   note.type = "text";
   note.maxLength = 2000;
-  note.placeholder = candidate.note || "Optional review note";
+  note.value = candidate.note || "";
+  note.placeholder = "Optional review note";
   note.setAttribute("aria-label", `Review note for ${candidate.name}`);
   const questions = element("button", "button button-quiet", "Interview questions");
   questions.type = "button";
@@ -153,4 +154,9 @@ export function setBusy(button, busy, label) {
   const spinner = button.querySelector(".spinner");
   if (text) text.textContent = busy ? label : "Rank candidates";
   if (spinner) spinner.hidden = !busy;
+}
+
+export function showRankingSkeleton(show) {
+  document.querySelector("#ranking-skeleton").hidden = !show;
+  document.querySelector("#candidate-list").hidden = show;
 }

@@ -156,6 +156,10 @@ h2 { margin-bottom: 5px; font-size: 23px; letter-spacing: -.03em; line-height: 1
 .search-control input { padding-left: 33px; }
 .toolbar > .button { min-height: 37px; padding: 7px 10px; font-size: 11px; }
 .candidate-list { display: grid; gap: 12px; padding-top: 14px; }
+.skeleton-list { display: grid; gap: 12px; padding-top: 14px; }
+.skeleton-card { display: grid; grid-template-columns: 1fr .65fr .8fr; gap: 15px; padding: 22px 17px; border: 1px solid var(--line); border-radius: 11px; }
+.skeleton-card span { height: 12px; border-radius: 99px; background: linear-gradient(90deg, var(--line), var(--surface-soft), var(--line)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
 .candidate-card { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); transition: border-color .15s, box-shadow .15s; }
 .candidate-card:hover { border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); box-shadow: 0 5px 16px rgba(36, 23, 48, .05); }
 .candidate-main { display: grid; grid-template-columns: minmax(170px, 1.1fr) minmax(130px, .75fr) minmax(150px, 1fr) auto; align-items: center; gap: 18px; padding: 17px 18px 14px; }

@@ -118,6 +118,9 @@ async function rank() {
   }
   const button = byId("rank-button");
   ui.setBusy(button, true, "Reading and comparing resumes…");
+  setStep("results");
+  ui.showRankingSkeleton(true);
+  byId("results-summary").textContent = "Extracting skills and comparing resume text…";
   try {
     await ensureSavedJob();
     const response = await api.rankResumes(state.jobId, "", state.files);
@@ -125,9 +128,12 @@ async function rank() {
     state.results = response.results;
     state.jobSkills = response.job_skills;
     state.skipped = response.skipped || {};
+    ui.showRankingSkeleton(false);
     renderResults();
     setStep("results");
   } catch (error) {
+    ui.showRankingSkeleton(false);
+    setStep("resumes");
     ui.showError(error.message || "Could not rank these resumes. Please try again.");
   } finally {
     ui.setBusy(button, false, "Rank candidates");
@@ -195,6 +201,8 @@ byId("new-job").addEventListener("click", () => {
 
 byId("save-job").addEventListener("click", async () => {
   ui.clearError();
+  const button = byId("save-job");
+  button.disabled = true;
   try {
     const saved = await ensureSavedJob();
     jobTitle.value = saved.title;
@@ -202,11 +210,15 @@ byId("save-job").addEventListener("click", async () => {
     ui.toast("Job posting saved.");
   } catch (error) {
     ui.showError(error.message);
+  } finally {
+    button.disabled = false;
   }
 });
 
 byId("delete-job").addEventListener("click", async () => {
   if (!state.jobId) return;
+  const button = byId("delete-job");
+  button.disabled = true;
   try {
     await api.deleteJob(state.jobId);
     state.jobId = "";
@@ -218,11 +230,15 @@ byId("delete-job").addEventListener("click", async () => {
     ui.toast("Job posting deleted.");
   } catch (error) {
     ui.showError(error.message);
+  } finally {
+    button.disabled = !state.jobId;
   }
 });
 
 byId("to-resumes").addEventListener("click", async () => {
   ui.clearError();
+  const button = byId("to-resumes");
+  button.disabled = true;
   try {
     const job = await ensureSavedJob();
     jobTitle.value = job.title;
@@ -230,6 +246,8 @@ byId("to-resumes").addEventListener("click", async () => {
     setStep("resumes");
   } catch (error) {
     ui.showError(error.message);
+  } finally {
+    button.disabled = false;
   }
 });
 

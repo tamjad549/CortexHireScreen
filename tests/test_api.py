@@ -145,7 +145,11 @@ def test_feedback_is_linked_to_candidate_and_persists(client):
     assert client.get(f"/api/jobs/{job['job_id']}/feedback").json()[0]["note"] == "Invite for interview"
 
     # The record is written to the JSON file, not kept only in request memory.
-    assert store.get_job(job["job_id"])["feedback"][candidate["candidate_id"]]["decision"] == "shortlisted"
+    persisted = store.get_job(job["job_id"])
+    assert persisted["feedback"][candidate["candidate_id"]]["decision"] == "shortlisted"
+    stored_text = store.DATA_FILE.read_text(encoding="utf-8")
+    assert "5 years of experience" not in stored_text
+    assert "candidate.docx" in stored_text
     rejected = client.post(
         f"/api/jobs/{job['job_id']}/feedback",
         json={"job_id": job["job_id"], "candidate_id": candidate["candidate_id"], "decision": "rejected", "note": "Changed after review"},
@@ -234,3 +238,4 @@ def test_root_serves_frontend(client):
     assert response.status_code == 200
     assert "Cortex HireScreen" in response.text
     assert client.get("/static/js/app.js").status_code == 200
+    assert client.get("/docs").status_code == 200
