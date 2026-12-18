@@ -20,4 +20,5 @@ def test_rank_candidates_uses_mock_embeddings_and_reports_experience(monkeypatch
     assert results[0]["score"] == 86.7
     assert results[0]["semantic"] == 100.0
     assert results[0]["experience_years"] == 5
+    assert results[0]["skills_match_percentage"] == 66.7
     assert results[0]["candidate_id"]

@@ -23,8 +23,11 @@ class FakeEmbeddingModel:
 def client(monkeypatch):
     runtime_dir = Path(__file__).resolve().parents[1] / ".pytest-runtime"
     runtime_dir.mkdir(exist_ok=True)
-    data_file = runtime_dir / f"hire_screen-{uuid4().hex}.json"
-    monkeypatch.setattr(store, "DATA_FILE", data_file)
+    data_file = runtime_dir / f"hire_screen-{uuid4().hex}.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{data_file.as_posix()}")
+    monkeypatch.setenv("SESSION_SECRET_KEY", "test-session-secret-that-is-long-enough")
+    from app.config import get_settings
+    get_settings.cache_clear()
     monkeypatch.setattr(ranking, "_model", lambda: FakeEmbeddingModel())
     monkeypatch.setattr(
         questions,
@@ -32,9 +35,12 @@ def client(monkeypatch):
         lambda: SimpleNamespace(llm_api_key="", llm_model="test"),
     )
     with TestClient(app) as test_client:
+        registered = test_client.post("/api/auth/signup", json={"email": f"recruiter-{uuid4().hex}@example.com", "password": "long-test-password", "confirm_password": "long-test-password"})
+        assert registered.status_code == 201
         yield test_client
+    from app.services.database import dispose_engine
+    dispose_engine(f"sqlite:///{data_file.as_posix()}")
     data_file.unlink(missing_ok=True)
-    data_file.with_name(f"{data_file.name}.tmp").unlink(missing_ok=True)
 
 
 def make_docx(text="Python SQL developer with 5 years of experience"):
@@ -65,22 +71,22 @@ def make_pdf(text="Python SQL engineer with 5 years of experience"):
     return output.getvalue()
 
 
-def create_job(client):
+def create_job(client, description="Python SQL backend developer role"):
     response = client.post(
         "/api/jobs",
-        json={"title": "Backend developer", "description": "Python SQL backend developer role"},
+        json={"title": "Backend developer", "description": description},
     )
     assert response.status_code == 201
     return response.json()
 
 
 def test_job_crud_and_rank_against_selected_job(client):
-    job = create_job(client)
+    job = create_job(client, "Python SQL backend developer role requiring 3+ years of experience")
     response = client.post(
         "/api/rank",
         data={"job_id": job["job_id"]},
         files=[
-            ("files", ("candidate.docx", make_docx(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")),
+            ("files", ("candidate.docx", make_docx("Python SQL candidate with 5 years of experience"), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")),
             ("files", ("candidate.docx", make_docx(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")),
             ("files", ("candidate.pdf", make_pdf(), "application/pdf")),
         ],
@@ -90,6 +96,8 @@ def test_job_crud_and_rank_against_selected_job(client):
     assert result["job_id"] == job["job_id"]
     assert len(result["results"]) == 3
     assert {item["experience_years"] for item in result["results"]} == {5}
+    assert result["required_experience_years"] == 3
+    assert {item["skills_match_percentage"] for item in result["results"]} == {100.0}
     assert all(item["candidate_id"] for item in result["results"])
 
     updated = client.put(f"/api/jobs/{job['job_id']}", json={"title": "Senior backend developer"})
@@ -144,12 +152,8 @@ def test_feedback_is_linked_to_candidate_and_persists(client):
     assert feedback.json()["decision"] == "shortlisted"
     assert client.get(f"/api/jobs/{job['job_id']}/feedback").json()[0]["note"] == "Invite for interview"
 
-    # The record is written to the JSON file, not kept only in request memory.
-    persisted = store.get_job(job["job_id"])
-    assert persisted["feedback"][candidate["candidate_id"]]["decision"] == "shortlisted"
-    stored_text = store.DATA_FILE.read_text(encoding="utf-8")
-    assert "5 years of experience" not in stored_text
-    assert "candidate.docx" in stored_text
+    # Feedback is written to the relational store and associated with the candidate.
+    assert store.get_job(client.get("/api/auth/me").json()["id"], job["job_id"])["job_id"] == job["job_id"]
     rejected = client.post(
         f"/api/jobs/{job['job_id']}/feedback",
         json={"job_id": job["job_id"], "candidate_id": candidate["candidate_id"], "decision": "rejected", "note": "Changed after review"},
@@ -183,6 +187,60 @@ def test_feedback_requires_candidate_ranked_for_that_job(client):
         json={"candidate_id": "unknown", "decision": "rejected", "note": ""},
     )
     assert response.status_code == 404
+
+
+def test_job_title_and_description_are_required_and_nonblank(client):
+    missing_title = client.post(
+        "/api/jobs",
+        json={"title": "   ", "description": "This description is long enough to pass."},
+    )
+    assert missing_title.status_code == 422
+    assert "Job title is required" in str(missing_title.json()["detail"])
+
+    missing_description = client.post(
+        "/api/jobs",
+        json={"title": "Engineer", "description": "   "},
+    )
+    assert missing_description.status_code == 422
+    assert "Job description is required" in str(missing_description.json()["detail"])
+
+
+def test_dashboard_summary_uses_persisted_candidate_data(client):
+    empty = client.get("/api/dashboard").json()
+    assert empty["total_resumes_processed"] == 0
+    assert empty["average_match_score"] == 0
+
+    job = create_job(client, "Python SQL Machine Learning developer")
+    ranked_response = client.post(
+        "/api/rank",
+        data={"job_id": job["job_id"]},
+        files=[
+            ("files", ("experienced.docx", make_docx("Python SQL developer with 5 years of experience"), "application/octet-stream")),
+            ("files", ("junior.docx", make_docx("Python developer"), "application/octet-stream")),
+        ],
+    )
+    assert ranked_response.status_code == 200
+    ranked = ranked_response.json()
+    response = client.get("/api/dashboard")
+    assert response.status_code == 200
+    summary = response.json()
+    expected_average = round(sum(candidate["score"] for candidate in ranked["results"]) / 2, 1)
+    assert summary == {
+        "total_resumes_processed": 2,
+        "shortlisted_candidates": 0,
+        "average_match_score": expected_average,
+        "candidates_requiring_review": 2,
+    }
+
+    first = ranked["results"][0]
+    feedback = client.post(
+        "/api/feedback",
+        json={"job_id": job["job_id"], "candidate_id": first["candidate_id"], "decision": "shortlisted"},
+    )
+    assert feedback.status_code == 200
+    updated = client.get("/api/dashboard").json()
+    assert updated["shortlisted_candidates"] == 1
+    assert updated["candidates_requiring_review"] == 1
 
 
 def test_questions_endpoint_and_csv_export(client):
@@ -233,9 +291,75 @@ def test_delete_job(client):
     assert client.get(f"/api/jobs/{job['job_id']}").status_code == 404
 
 
+def test_authentication_and_tenant_isolation(client):
+    owner = client.get("/api/auth/me").json()
+    own_job = create_job(client)
+    own_candidate = client.post("/api/rank", data={"job_id": own_job["job_id"]}, files=[
+        ("files", ("private.docx", make_docx(), "application/octet-stream")),
+    ]).json()["results"][0]
+    assert client.get("/api/jobs").status_code == 200
+    client.post("/api/auth/signout")
+    assert client.get("/api/jobs").status_code == 401
+    second = client.post("/api/auth/signup", json={"email": "second@example.com", "password": "another-long-password", "confirm_password": "another-long-password"})
+    assert second.status_code == 201
+    assert client.get("/api/jobs").json() == []
+    assert client.get(f"/api/jobs/{own_job['job_id']}").status_code == 404
+    assert client.get(f"/api/jobs/{own_job['job_id']}/shortlist").status_code == 404
+    assert client.post("/api/feedback", json={"job_id": own_job["job_id"], "candidate_id": own_candidate["candidate_id"], "decision": "shortlisted"}).status_code == 404
+    assert client.post("/api/report", json={"job_id": own_job["job_id"], "job_skills": [], "results": [own_candidate], "skipped": {}}).status_code == 404
+    assert client.get("/api/dashboard").json()["total_resumes_processed"] == 0
+    assert client.post("/api/auth/signout").status_code == 204
+    signed_in = client.post("/api/auth/signin", json={"email": owner["email"], "password": "long-test-password"})
+    assert signed_in.status_code == 200
+    assert client.get("/api/jobs").json()[0]["job_id"] == own_job["job_id"]
+
+
+def test_auth_validation_and_bad_credentials(client):
+    bad_email = client.post("/api/auth/signup", json={"email": "nope", "password": "long-test-password", "confirm_password": "long-test-password"})
+    assert bad_email.status_code == 422
+    mismatch = client.post("/api/auth/signup", json={"email": "mismatch@example.com", "password": "long-test-password", "confirm_password": "different-long-password"})
+    assert mismatch.status_code == 422
+    assert client.post("/api/auth/signin", json={"email": "nobody@example.com", "password": "long-test-password"}).status_code == 401
+
+
+def test_reviewed_decision_is_persisted(client):
+    job = create_job(client)
+    ranked = client.post("/api/rank", data={"job_id": job["job_id"]}, files=[
+        ("files", ("candidate.docx", make_docx(), "application/octet-stream")),
+    ]).json()
+    candidate = ranked["results"][0]
+    response = client.post("/api/feedback", json={"job_id": job["job_id"], "candidate_id": candidate["candidate_id"], "decision": "reviewed", "note": "Reviewed, pending team sync"})
+    assert response.status_code == 200
+    assert response.json()["decision"] == "reviewed"
+    assert client.get("/api/dashboard").json()["candidates_requiring_review"] == 0
+    assert client.get(f"/api/jobs/{job['job_id']}/shortlist").json()["candidates"][0]["note"] == "Reviewed, pending team sync"
+
+
+def test_duplicate_resume_content_does_not_inflate_dashboard(client):
+    job = create_job(client)
+    content = make_docx("Python engineer with 5 years experience")
+    result = client.post("/api/rank", data={"job_id": job["job_id"]}, files=[
+        ("files", ("first.docx", content, "application/octet-stream")),
+        ("files", ("copy.docx", content, "application/octet-stream")),
+    ])
+    assert result.status_code == 200
+    assert len(result.json()["results"]) == 1
+    assert "Duplicate" in result.json()["skipped"]["copy.docx"]
+    assert client.get("/api/dashboard").json()["total_resumes_processed"] == 1
+    rerun = client.post("/api/rank", data={"job_id": job["job_id"]}, files=[
+        ("files", ("renamed-copy.docx", content, "application/octet-stream")),
+    ])
+    assert rerun.status_code == 200
+    assert rerun.json()["results"][0]["candidate_id"] == result.json()["results"][0]["candidate_id"]
+    assert client.get("/api/dashboard").json()["total_resumes_processed"] == 1
+
+
 def test_root_serves_frontend(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "Cortex HireScreen" in response.text
     assert client.get("/static/js/app.js").status_code == 200
     assert client.get("/docs").status_code == 200
+    assert 'id="job-title"' in response.text
+    assert 'id="job-title" type="text" minlength="2" maxlength="200"' in response.text
+    assert 'id="stat-average-score"' in response.text

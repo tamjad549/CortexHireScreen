@@ -42,3 +42,17 @@ def extract_experience_years(text: str) -> int:
     """'3 years', '2+ years' jaise patterns se sabse bada number."""
     nums = re.findall(r"(\d{1,2})\s*\+?\s*(?:years?|yrs?)", text, re.IGNORECASE)
     return max((int(n) for n in nums), default=0)
+
+
+def extract_required_experience_years(text: str) -> int | None:
+    """Return an explicit minimum from job requirement wording, if present."""
+    patterns = (
+        r"(?:at least|minimum|min\.?)\s*(\d{1,2})\s*(?:years?|yrs?)\s*(?:of\s+)?(?:relevant\s+)?experience",
+        r"(\d{1,2})\s*(?:-|–|to)\s*\d{1,2}\s*(?:years?|yrs?)\s*(?:of\s+)?(?:relevant\s+)?experience",
+        r"(\d{1,2})\s*\+?\s*(?:years?|yrs?)\s*(?:of\s+)?(?:relevant\s+)?experience",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            return int(match.group(1))
+    return None

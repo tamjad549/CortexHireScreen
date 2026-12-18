@@ -34,6 +34,15 @@ export function renderJobs(select, jobs, selectedId = "") {
   select.value = selectedId;
 }
 
+export function renderDashboard(summary) {
+  document.querySelector("#stat-total-resumes").textContent = summary.total_resumes_processed.toLocaleString();
+  document.querySelector("#stat-shortlisted").textContent = summary.shortlisted_candidates.toLocaleString();
+  document.querySelector("#stat-average-score").textContent = summary.average_match_score == null
+    ? "—"
+    : `${summary.average_match_score.toFixed(1)}%`;
+  document.querySelector("#stat-pending").textContent = summary.candidates_requiring_review.toLocaleString();
+}
+
 export function renderFiles(list, count, files) {
   count.textContent = String(files.length);
   list.replaceChildren();
@@ -41,13 +50,17 @@ export function renderFiles(list, count, files) {
     const row = element("li", "file-item");
     row.append(element("span", "file-symbol", file.name.toLowerCase().endsWith(".pdf") ? "PDF" : "DOCX"));
     const info = element("span", "file-info");
-    info.append(element("strong", "", file.name), element("small", "", formatBytes(file.size)));
+    info.append(element("strong", "", file.name), element("small", "", `${formatBytes(file.size)} · Ready`));
     row.append(info);
+    const replace = element("button", "text-button file-replace", "Replace");
+    replace.type = "button";
+    replace.dataset.replaceFile = String(index);
+    replace.setAttribute("aria-label", `Replace ${file.name}`);
     const remove = element("button", "icon-button", "×");
     remove.type = "button";
     remove.dataset.removeFile = String(index);
     remove.setAttribute("aria-label", `Remove ${file.name}`);
-    row.append(remove);
+    row.append(replace, remove);
     list.append(row);
   });
 }
@@ -74,7 +87,7 @@ export function renderSkipped(target, wrapper, skipped) {
   }
 }
 
-function candidateCard(candidate, index) {
+function candidateCard(candidate, index, jobSkillCount, requiredExperienceYears) {
   const card = element("article", "candidate-card");
   card.dataset.candidateId = candidate.candidate_id;
 
@@ -96,11 +109,36 @@ function candidateCard(candidate, index) {
   const fill = element("div", "score-fill");
   fill.style.width = `${score}%`;
   track.append(fill);
-  scoreArea.append(scoreTop, track, element("small", "semantic-value", `${candidate.semantic}% semantic similarity`));
+  scoreArea.append(scoreTop, track);
 
-  const decision = ["shortlisted", "rejected", "pending"].includes(candidate.decision) ? candidate.decision : "pending";
+  const decision = ["shortlisted", "rejected", "reviewed", "pending"].includes(candidate.decision) ? candidate.decision : "pending";
   const status = element("span", `candidate-status ${decision}`, decision);
   main.append(identity, scoreArea, status);
+
+  const evaluations = element("div", "candidate-evaluations");
+  const skillMatch = candidate.skills_match_percentage;
+  const skillValue = skillMatch == null ? "No role skills detected" : `${skillMatch.toFixed(1)}%`;
+  const experienceYears = Number(candidate.experience_years) || 0;
+  let experienceValue = experienceYears > 0
+    ? `${experienceYears} years found · no minimum stated`
+    : "No experience years found in resume text";
+  if (requiredExperienceYears != null) {
+    const relation = experienceYears >= requiredExperienceYears ? "Meets" : "Below";
+    const detected = experienceYears > 0 ? "" : " (none detected)";
+    experienceValue = `${relation}: ${experienceYears} / ${requiredExperienceYears} years${detected}`;
+  }
+  const addMetric = (label, value, className = "") => {
+    const metric = element("div", `evaluation-metric ${className}`);
+    metric.append(element("span", "evaluation-label", label), element("strong", "evaluation-value", value));
+    evaluations.append(metric);
+  };
+  addMetric("Skills match", skillValue);
+  addMetric("Experience match", experienceValue);
+  addMetric("Semantic similarity", `${Number(candidate.semantic).toFixed(1)}%`);
+  const explanation = jobSkillCount > 0
+    ? `Score explanation: 60% semantic similarity (${Number(candidate.semantic).toFixed(1)}%) + 40% recognized-skill overlap (${candidate.matched_skills.length}/${jobSkillCount}). Experience is shown separately and does not change the score.`
+    : "Score explanation: no recognized role skills were found, so this score uses semantic similarity alone. Experience is shown separately.";
+  evaluations.append(element("p", "score-explanation", explanation));
 
   const skills = element("div", "candidate-skills");
   const matched = element("div", "skill-group");
@@ -109,7 +147,7 @@ function candidateCard(candidate, index) {
   addChips(matchedChips, candidate.matched_skills, "chip-match");
   matched.append(matchedChips);
   const missing = element("div", "skill-group");
-  missing.append(element("span", "skill-group-label", "Skills to explore"));
+  missing.append(element("span", "skill-group-label", "Missing skills"));
   const missingChips = element("div", "chip-row");
   addChips(missingChips, candidate.missing_skills, "chip-missing");
   missing.append(missingChips);
@@ -131,16 +169,19 @@ function candidateCard(candidate, index) {
   const reject = element("button", "button button-danger-quiet", "Reject");
   reject.type = "button";
   reject.dataset.action = "rejected";
-  actions.append(note, questions, shortlist, reject);
+  const reviewed = element("button", "button button-quiet", "Mark reviewed");
+  reviewed.type = "button";
+  reviewed.dataset.action = "reviewed";
+  actions.append(note, questions, reviewed, shortlist, reject);
 
-  card.append(main, skills, actions);
+  card.append(main, evaluations, skills, actions);
   return card;
 }
 
-export function renderCandidates(target, empty, candidates) {
+export function renderCandidates(target, empty, candidates, jobSkillCount, requiredExperienceYears) {
   target.replaceChildren();
   empty.hidden = candidates.length > 0;
-  candidates.forEach((candidate, index) => target.append(candidateCard(candidate, index)));
+  candidates.forEach((candidate, index) => target.append(candidateCard(candidate, index, jobSkillCount, requiredExperienceYears)));
 }
 
 export function renderQuestions(list, questions) {
@@ -159,4 +200,19 @@ export function setBusy(button, busy, label) {
 export function showRankingSkeleton(show) {
   document.querySelector("#ranking-skeleton").hidden = !show;
   document.querySelector("#candidate-list").hidden = show;
+}
+
+export function setUploadProgress(percent, message) {
+  const wrapper = document.querySelector("#upload-progress");
+  const bar = document.querySelector("#upload-progress-bar");
+  const fill = document.querySelector("#upload-progress-fill");
+  const value = Math.max(0, Math.min(100, Math.round(percent)));
+  wrapper.hidden = false;
+  bar.setAttribute("aria-valuenow", String(value));
+  fill.style.width = `${value}%`;
+  document.querySelector("#upload-progress-label").textContent = message;
+}
+
+export function hideUploadProgress() {
+  document.querySelector("#upload-progress").hidden = true;
 }

@@ -8,10 +8,13 @@ const state = {
   results: [],
   jobSkills: [],
   skipped: {},
+  requiredExperienceYears: null,
   sort: "score",
   filter: "all",
   search: "",
   jobDescription: "",
+  jobValidationAttempted: false,
+  replaceIndex: null,
 };
 
 const byId = (id) => document.getElementById(id);
@@ -36,6 +39,27 @@ function setStep(step) {
 function updateJobControls() {
   byId("delete-job").disabled = !state.jobId;
   byId("char-count").textContent = `${jobDescription.value.length.toLocaleString()} / 20,000`;
+  if (state.jobValidationAttempted) validateJobDetails();
+}
+
+function validateJobDetails() {
+  const title = jobTitle.value.trim();
+  const description = jobDescription.value.trim();
+  const titleValid = title.length >= 2 && title.length <= 200;
+  const descriptionValid = description.length >= 20 && description.length <= 20000;
+  const titleError = byId("job-title-error");
+  const descriptionError = byId("job-description-error");
+  titleError.textContent = title.length === 0
+    ? "Job title is required."
+    : "Job title must contain at least 2 characters.";
+  descriptionError.textContent = description.length === 0
+    ? "Job description is required."
+    : "Job description must contain at least 20 characters.";
+  titleError.hidden = titleValid;
+  descriptionError.hidden = descriptionValid;
+  jobTitle.setAttribute("aria-invalid", String(!titleValid));
+  jobDescription.setAttribute("aria-invalid", String(!descriptionValid));
+  return titleValid && descriptionValid;
 }
 
 async function refreshJobs(selectedId = state.jobId) {
@@ -50,9 +74,14 @@ function selectedSavedJob() {
 }
 
 async function ensureSavedJob() {
+  state.jobValidationAttempted = true;
+  if (!validateJobDetails()) {
+    const invalidField = jobTitle.getAttribute("aria-invalid") === "true" ? jobTitle : jobDescription;
+    invalidField.focus();
+    throw new Error("Please complete the required job title and description.");
+  }
   const description = jobDescription.value.trim();
-  if (description.length < 20) throw new Error("Add a job description with at least 20 characters.");
-  const title = jobTitle.value.trim() || "Untitled position";
+  const title = jobTitle.value.trim();
   const saved = await api.saveJob({ title, description }, state.jobId || null);
   state.jobId = saved.job_id;
   state.jobDescription = saved.description;
@@ -60,24 +89,43 @@ async function ensureSavedJob() {
   return saved;
 }
 
+function fileValidationMessage(file, excludedIndex = null) {
+  const extension = file.name.toLowerCase().split(".").pop();
+  if (!["pdf", "docx"].includes(extension)) return `${file.name}: use a PDF or DOCX file.`;
+  if (file.size > 5 * 1024 * 1024) return `${file.name}: the maximum file size is 5 MB.`;
+  if (excludedIndex == null && state.files.length >= 20) return "You can rank up to 20 resumes at a time.";
+  const duplicate = state.files.some((existing, index) => index !== excludedIndex
+    && existing.name.toLocaleLowerCase() === file.name.toLocaleLowerCase()
+    && existing.size === file.size
+    && existing.lastModified === file.lastModified);
+  if (duplicate) return `${file.name} is already in the upload list.`;
+  return "";
+}
+
 function acceptedFiles(fileList) {
   for (const file of fileList) {
-    const extension = file.name.toLowerCase().split(".").pop();
-    if (!["pdf", "docx"].includes(extension)) {
-      ui.toast(`${file.name}: use a PDF or DOCX file.`, "error");
+    const issue = fileValidationMessage(file);
+    if (issue) {
+      ui.toast(issue, "error");
       continue;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      ui.toast(`${file.name}: the maximum file size is 5 MB.`, "error");
-      continue;
-    }
-    if (state.files.length >= 20) {
-      ui.toast("You can rank up to 20 resumes at a time.", "error");
-      break;
     }
     state.files.push(file);
   }
   updateFiles();
+}
+
+function replaceFile(file) {
+  const index = state.replaceIndex;
+  state.replaceIndex = null;
+  if (index == null || !file) return;
+  const issue = fileValidationMessage(file, index);
+  if (issue) {
+    ui.toast(issue, "error");
+    return;
+  }
+  state.files[index] = file;
+  updateFiles();
+  ui.toast("Resume replaced.");
 }
 
 function updateFiles() {
@@ -103,9 +151,15 @@ function filteredCandidates() {
 
 function renderResults() {
   const visible = filteredCandidates();
-  ui.renderCandidates(byId("candidate-list"), byId("empty-results"), visible);
   byId("results-summary").textContent = `${visible.length} of ${state.results.length} candidate${state.results.length === 1 ? "" : "s"} · ranked by job fit`;
   byId("job-skill-wrap").hidden = state.jobSkills.length === 0;
+  ui.renderCandidates(
+    byId("candidate-list"),
+    byId("empty-results"),
+    visible,
+    state.jobSkills.length,
+    state.requiredExperienceYears,
+  );
   ui.renderJobSkills(byId("job-skills"), state.jobSkills);
   ui.renderSkipped(byId("skipped-list"), byId("skipped-wrap"), state.skipped);
 }
@@ -118,24 +172,38 @@ async function rank() {
   }
   const button = byId("rank-button");
   ui.setBusy(button, true, "Reading and comparing resumes…");
-  setStep("results");
-  ui.showRankingSkeleton(true);
-  byId("results-summary").textContent = "Extracting skills and comparing resume text…";
+  ui.hideUploadProgress();
+  setStep("resumes");
   try {
     await ensureSavedJob();
-    const response = await api.rankResumes(state.jobId, "", state.files);
+    const response = await api.rankResumes(state.jobId, "", state.files, (percent) => {
+      const complete = percent >= 100;
+      ui.setUploadProgress(
+        percent,
+        complete ? "Upload complete. Extracting and ranking resumes…" : `Uploading resumes… ${Math.round(percent)}%`,
+      );
+      if (complete) {
+        setStep("results");
+        ui.showRankingSkeleton(true);
+        byId("results-summary").textContent = "Extracting skills and comparing resume text…";
+      }
+    });
     state.jobId = response.job_id;
     state.results = response.results;
     state.jobSkills = response.job_skills;
+    state.requiredExperienceYears = response.required_experience_years ?? null;
     state.skipped = response.skipped || {};
     ui.showRankingSkeleton(false);
     renderResults();
+    await refreshDashboard();
+    ui.toast(`${state.results.length} candidates ranked. Review the match details before deciding.`);
     setStep("results");
   } catch (error) {
     ui.showRankingSkeleton(false);
     setStep("resumes");
     ui.showError(error.message || "Could not rank these resumes. Please try again.");
   } finally {
+    ui.hideUploadProgress();
     ui.setBusy(button, false, "Rank candidates");
   }
 }
@@ -152,6 +220,7 @@ async function recordDecision(card, decision) {
     }
     ui.toast(`${feedback.candidate_name} marked ${decision}.`);
     renderResults();
+    await refreshDashboard();
   } catch (error) {
     ui.showError(error.message || "Could not save this review.");
   }
@@ -178,6 +247,7 @@ async function openQuestions(card) {
   }
 }
 
+jobTitle.addEventListener("input", updateJobControls);
 byId("job-description").addEventListener("input", updateJobControls);
 jobSelect.addEventListener("change", () => {
   state.jobId = jobSelect.value;
@@ -185,6 +255,11 @@ jobSelect.addEventListener("change", () => {
   jobTitle.value = job?.title || "";
   jobDescription.value = job?.description || "";
   state.jobDescription = job?.description || "";
+  state.jobValidationAttempted = false;
+  jobTitle.removeAttribute("aria-invalid");
+  jobDescription.removeAttribute("aria-invalid");
+  byId("job-title-error").hidden = true;
+  byId("job-description-error").hidden = true;
   updateJobControls();
   ui.clearError();
 });
@@ -195,6 +270,11 @@ byId("new-job").addEventListener("click", () => {
   jobTitle.value = "";
   jobDescription.value = "";
   state.jobDescription = "";
+  state.jobValidationAttempted = false;
+  jobTitle.removeAttribute("aria-invalid");
+  jobDescription.removeAttribute("aria-invalid");
+  byId("job-title-error").hidden = true;
+  byId("job-description-error").hidden = true;
   updateJobControls();
   ui.clearError();
 });
@@ -226,6 +306,7 @@ byId("delete-job").addEventListener("click", async () => {
     jobTitle.value = "";
     jobDescription.value = "";
     await refreshJobs("");
+    await refreshDashboard();
     updateJobControls();
     ui.toast("Job posting deleted.");
   } catch (error) {
@@ -256,6 +337,10 @@ resumeInput.addEventListener("change", () => {
   acceptedFiles(resumeInput.files);
   resumeInput.value = "";
 });
+byId("replace-file-input").addEventListener("change", (event) => {
+  replaceFile(event.target.files[0]);
+  event.target.value = "";
+});
 byId("dropzone").addEventListener("dragover", (event) => {
   event.preventDefault();
   byId("dropzone").classList.add("is-dragging");
@@ -267,6 +352,12 @@ byId("dropzone").addEventListener("drop", (event) => {
   acceptedFiles(event.dataTransfer.files);
 });
 byId("file-list").addEventListener("click", (event) => {
+  const replace = event.target.closest("[data-replace-file]");
+  if (replace) {
+    state.replaceIndex = Number(replace.dataset.replaceFile);
+    byId("replace-file-input").click();
+    return;
+  }
   const button = event.target.closest("[data-remove-file]");
   if (!button) return;
   state.files.splice(Number(button.dataset.removeFile), 1);
@@ -344,6 +435,52 @@ document.querySelectorAll("[data-step-nav]").forEach((button) => {
   });
 });
 
+let authMode = "signin";
+function showAuth(mode) {
+  authMode = mode;
+  byId("auth-title").textContent = mode === "signup" ? "Create your account" : "Welcome back";
+  byId("auth-copy").textContent = mode === "signup" ? "Set up a private hiring workspace." : "Sign in to your hiring workspace.";
+  byId("auth-submit").textContent = mode === "signup" ? "Create account" : "Sign in";
+  byId("auth-mode").textContent = mode === "signup" ? "Already have an account? Sign in" : "Create an account";
+  byId("confirm-field").hidden = mode !== "signup";
+  byId("auth-confirm").required = mode === "signup";
+  byId("auth-password").autocomplete = mode === "signup" ? "new-password" : "current-password";
+  byId("auth-panel").hidden = false;
+  byId("app-workspace").hidden = true;
+  byId("signout-button").hidden = true;
+}
+async function enterWorkspace() {
+  byId("auth-panel").hidden = true;
+  byId("app-workspace").hidden = false;
+  byId("signout-button").hidden = false;
+  await initialize();
+}
+byId("auth-mode").addEventListener("click", () => showAuth(authMode === "signin" ? "signup" : "signin"));
+byId("show-password").addEventListener("change", (event) => {
+  const type = event.target.checked ? "text" : "password";
+  byId("auth-password").type = type;
+  byId("auth-confirm").type = type;
+});
+byId("auth-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const error = byId("auth-error");
+  error.hidden = true;
+  const button = byId("auth-submit");
+  button.disabled = true;
+  const data = { email: byId("auth-email").value, password: byId("auth-password").value };
+  if (authMode === "signup") data.confirm_password = byId("auth-confirm").value;
+  try {
+    await api.authenticate(authMode, data);
+    await enterWorkspace();
+  } catch (failure) {
+    error.textContent = failure.message || "Could not sign in.";
+    error.hidden = false;
+  } finally { button.disabled = false; }
+});
+byId("signout-button").addEventListener("click", async () => {
+  try { await api.signout(); } finally { showAuth("signin"); }
+});
+
 async function initialize() {
   updateJobControls();
   updateFiles();
@@ -352,6 +489,15 @@ async function initialize() {
   } catch (error) {
     ui.showError(`Could not load saved job postings: ${error.message}`);
   }
+  await refreshDashboard();
 }
 
-initialize();
+async function refreshDashboard() {
+  try {
+    ui.renderDashboard(await api.getDashboardSummary());
+  } catch (error) {
+    ui.showError(`Could not load dashboard totals: ${error.message}`);
+  }
+}
+
+api.currentUser().then(enterWorkspace).catch(() => showAuth("signin"));

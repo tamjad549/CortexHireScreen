@@ -7,6 +7,9 @@ __pycache__/
 *.docx
 data/hire_screen.json
 data/hire_screen.json.tmp
+data/*.db
+data/*.db-shm
+data/*.db-wal
 uploads/
 tests/
 docs/

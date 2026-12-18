@@ -18,7 +18,23 @@
       <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">API docs <span aria-hidden="true">↗</span></a>
     </header>
 
-    <main class="workspace">
+    <main id="auth-panel" class="auth-panel" hidden>
+      <div class="auth-card">
+        <p class="eyebrow">CORTEX HIRESCREEN</p><h1 id="auth-title">Welcome back</h1>
+        <p id="auth-copy" class="section-copy">Sign in to your hiring workspace.</p>
+        <form id="auth-form">
+          <label class="field" for="auth-email">Email<input id="auth-email" type="email" autocomplete="email" required maxlength="320"></label>
+          <label class="field" for="auth-password">Password<input id="auth-password" type="password" autocomplete="current-password" required minlength="12" maxlength="128"></label>
+          <label id="confirm-field" class="field" for="auth-confirm" hidden>Confirm password<input id="auth-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128"></label>
+          <label class="auth-toggle"><input id="show-password" type="checkbox"> Show password</label>
+          <p id="auth-error" class="field-error" role="alert" hidden></p>
+          <button id="auth-submit" class="button button-primary" type="submit">Sign in</button>
+        </form>
+        <button id="auth-mode" class="text-button" type="button">Create an account</button>
+      </div>
+    </main>
+    <button id="signout-button" class="button button-quiet auth-signout" type="button" hidden>Sign out</button>
+    <main id="app-workspace" class="workspace" hidden>
       <section class="hero" aria-labelledby="page-title">
         <div>
           <p class="eyebrow">HIRING WORKSPACE</p>
@@ -26,6 +42,13 @@
           <p class="hero-copy">Compare resumes with the role, then review every signal before you decide.</p>
         </div>
         <div class="hero-mark" aria-hidden="true"><span>01</span><i></i><span>02</span><i></i><span>03</span></div>
+      </section>
+
+      <section class="dashboard" aria-label="Hiring dashboard summary" aria-live="polite">
+        <article class="dashboard-card"><span class="dashboard-icon" aria-hidden="true">CV</span><div><span class="dashboard-label">Total resumes processed</span><strong id="stat-total-resumes">—</strong></div></article>
+        <article class="dashboard-card"><span class="dashboard-icon dashboard-icon-success" aria-hidden="true">✓</span><div><span class="dashboard-label">Shortlisted candidates</span><strong id="stat-shortlisted">—</strong></div></article>
+        <article class="dashboard-card"><span class="dashboard-icon" aria-hidden="true">%</span><div><span class="dashboard-label">Average match score</span><strong id="stat-average-score">—</strong></div></article>
+        <article class="dashboard-card"><span class="dashboard-icon dashboard-icon-review" aria-hidden="true">…</span><div><span class="dashboard-label">Candidates requiring review</span><strong id="stat-pending">—</strong></div></article>
       </section>
 
       <div id="error-banner" class="banner banner-error" role="alert" hidden></div>
@@ -48,11 +71,13 @@
           </label>
           <button id="new-job" class="button button-quiet" type="button">New posting</button>
         </div>
-        <label class="field" for="job-title">Job title <span class="optional">Optional</span>
-          <input id="job-title" type="text" maxlength="200" placeholder="e.g. Machine Learning Engineer" autocomplete="off">
+        <label class="field" for="job-title">Job title <span class="required-label">Required</span>
+          <input id="job-title" type="text" minlength="2" maxlength="200" placeholder="e.g. Machine Learning Engineer" autocomplete="organization-title" required aria-describedby="job-title-error">
+          <span id="job-title-error" class="field-error" hidden>Enter a job title with at least 2 characters.</span>
         </label>
         <label class="field" for="job-description">Job description
-          <textarea id="job-description" rows="6" minlength="20" maxlength="20000" placeholder="Describe the role, responsibilities, and the skills that matter most…" required></textarea>
+          <textarea id="job-description" rows="6" minlength="20" maxlength="20000" placeholder="Describe the role, responsibilities, required skills, and experience…" required aria-describedby="job-description-error"></textarea>
+          <span id="job-description-error" class="field-error" hidden>Enter at least 20 characters describing the role.</span>
         </label>
         <div class="field-meta"><span>At least 20 characters</span><span id="char-count">0 / 20,000</span></div>
         <div class="button-row job-actions">
@@ -77,6 +102,11 @@
         </label>
         <div class="file-list-heading"><h3>Selected files <span id="file-count" class="count-pill">0</span></h3><button id="clear-files" class="text-button" type="button" disabled>Clear all</button></div>
         <ul id="file-list" class="file-list" aria-live="polite"></ul>
+        <input id="replace-file-input" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+        <div id="upload-progress" class="upload-progress" hidden>
+          <div id="upload-progress-bar" class="upload-progress-bar" role="progressbar" aria-label="Resume upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="upload-progress-fill"></span></div>
+          <p id="upload-progress-label" aria-live="polite">Ready to upload</p>
+        </div>
         <div class="button-row upload-actions">
           <button id="back-to-job" class="button button-quiet" type="button">← Back</button>
           <button id="rank-button" class="button button-primary" type="button" disabled><span class="button-label">Rank candidates</span><span class="spinner" aria-hidden="true" hidden></span></button>
@@ -93,7 +123,7 @@
         <div class="toolbar" aria-label="Filter and sort candidates">
           <label class="toolbar-control search-control"><span class="sr-only">Search candidates</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" stroke-width="1.6"/><path d="m13.2 13.2 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="candidate-search" type="search" placeholder="Search candidates…"></label>
           <label class="toolbar-control"><span class="sr-only">Sort candidates</span><select id="sort-candidates"><option value="score">Sort: Best match</option><option value="experience">Sort: Experience</option><option value="name">Sort: Name</option></select></label>
-          <label class="toolbar-control"><span class="sr-only">Filter by decision</span><select id="filter-candidates"><option value="all">All candidates</option><option value="shortlisted">Shortlisted</option><option value="rejected">Rejected</option></select></label>
+          <label class="toolbar-control"><span class="sr-only">Filter by decision</span><select id="filter-candidates"><option value="all">All candidates</option><option value="pending">Needs review</option><option value="reviewed">Reviewed</option><option value="shortlisted">Shortlisted</option><option value="rejected">Rejected</option></select></label>
           <button id="download-report" class="button button-secondary" type="button"><span aria-hidden="true">↓</span> Download CSV</button>
           <button id="start-over" class="button button-quiet" type="button">Start over</button>
         </div>

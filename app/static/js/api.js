@@ -17,8 +17,18 @@ async function request(path, options = {}) {
   return response;
 }
 
+export async function currentUser() { return (await request("/api/auth/me")).json(); }
+export async function authenticate(mode, credentials) {
+  return (await request(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(credentials) })).json();
+}
+export async function signout() { await request("/api/auth/signout", { method: "POST" }); }
+
 export async function getJobs() {
   return (await request("/api/jobs")).json();
+}
+
+export async function getDashboardSummary() {
+  return (await request("/api/dashboard")).json();
 }
 
 export async function saveJob(job, jobId = null) {
@@ -34,12 +44,44 @@ export async function deleteJob(jobId) {
   await request(`/api/jobs/${encodeURIComponent(jobId)}`, { method: "DELETE" });
 }
 
-export async function rankResumes(jobId, description, files) {
+export function rankResumes(jobId, description, files, onProgress = () => {}) {
   const form = new FormData();
   if (jobId) form.append("job_id", jobId);
   else form.append("job_description", description);
   for (const file of files) form.append("files", file, file.name);
-  return (await request("/api/rank", { method: "POST", body: form })).json();
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/rank");
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) onProgress((event.loaded / event.total) * 100);
+    });
+    xhr.upload.addEventListener("load", () => onProgress(100));
+    xhr.addEventListener("load", () => {
+      let body;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        reject(new Error("The server returned an unreadable response."));
+        return;
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const detail = body.detail;
+        const message = typeof detail === "string"
+          ? detail
+          : Array.isArray(detail)
+            ? detail.map((item) => item.msg).join("; ")
+            : `Upload failed (${xhr.status}).`;
+        const error = new Error(message);
+        error.status = xhr.status;
+        reject(error);
+        return;
+      }
+      resolve(body);
+    });
+    xhr.addEventListener("error", () => reject(new Error("Network error while uploading resumes.")));
+    xhr.addEventListener("abort", () => reject(new Error("Resume upload was canceled.")));
+    xhr.send(form);
+  });
 }
 
 export async function getQuestions(jobDescription, candidate) {
@@ -80,5 +122,5 @@ export async function downloadReport(reportData) {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

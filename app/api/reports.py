@@ -1,22 +1,24 @@
 import csv
 import io
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.schemas import RankResponse
+from app.auth import require_user
 from app.services import store
 
 router = APIRouter()
 
 
 @router.post("/report")
-def report(data: RankResponse):
+def report(data: RankResponse, user=Depends(require_user)):
     candidates = data.results
     if data.job_id:
-        saved = store.get_shortlist(data.job_id)
-        if saved is not None:
-            by_id = {candidate["candidate_id"]: candidate for candidate in saved}
-            candidates = [by_id.get(candidate.candidate_id, candidate.model_dump()) for candidate in data.results]
+        saved = store.get_shortlist(user["id"], data.job_id)
+        if saved is None:
+            raise HTTPException(404, "Job posting not found")
+        by_id = {candidate["candidate_id"]: candidate for candidate in saved}
+        candidates = [by_id[candidate.candidate_id] for candidate in data.results if candidate.candidate_id in by_id]
 
     output = io.StringIO()
     writer = csv.writer(output)

@@ -46,6 +46,9 @@ def rank_candidates(job_text: str, resumes: dict[str, str]) -> list[dict]:
                 "score": round(score * 100, 1),
                 "semantic": round(semantic * 100, 1),
                 "experience_years": extract_experience_years(resumes[name]),
+                "skills_match_percentage": (
+                    round(len(matched) / len(job_skills) * 100, 1) if job_skills else None
+                ),
                 "matched_skills": matched,
                 "missing_skills": missing,
             }

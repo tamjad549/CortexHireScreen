@@ -7,7 +7,9 @@ services:
     envVars:
       - key: APP_ENV
         value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET_KEY
+        generateValue: true
       - key: MAX_UPLOAD_MB
         value: "5"
-      - key: HIRESCREEN_DATA_FILE
-        value: data/hire_screen.json
