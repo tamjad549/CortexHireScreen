@@ -59,6 +59,7 @@ a { color: inherit; }
 .brand small { margin-top: 3px; color: var(--muted); font-size: 11px; }
 .docs-link { font-size: 13px; font-weight: 650; color: var(--brand); text-decoration: none; }
 .docs-link span { margin-left: 3px; }
+.header-actions { display: flex; align-items: center; gap: 18px; }
 .workspace { width: min(100% - 40px, 960px); margin: 0 auto; }
 .hero { min-height: 185px; display: flex; justify-content: space-between; align-items: center; padding: 34px 4px 28px; }
 .eyebrow { margin: 0 0 8px; color: var(--brand); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
@@ -288,5 +289,14 @@ h2 { margin-bottom: 5px; font-size: 23px; letter-spacing: -.03em; line-height: 1
 .auth-card form { display: grid; gap: 16px; margin-top: 26px; }
 .auth-card .button { width: 100%; justify-content: center; }
 .auth-toggle { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
-.auth-signout { position: fixed; top: 15px; right: max(20px, calc((100vw - 1100px) / 2)); z-index: 5; }
-@media (max-width: 520px) { .auth-card { padding: 25px 20px; } }
+.auth-signout { position: static; white-space: nowrap; }
+@media (max-width: 520px) {
+  .auth-card { padding: 25px 20px; }
+  .topbar { padding: 0 12px; gap: 8px; }
+  .brand { gap: 7px; }
+  .brand-mark { width: 32px; height: 32px; }
+  .brand strong { font-size: 12px; }
+  .header-actions { gap: 8px; }
+  .docs-link { white-space: nowrap; }
+  .auth-signout { padding: 7px 9px; font-size: 12px; }
+}

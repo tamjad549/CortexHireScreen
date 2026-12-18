@@ -15,7 +15,10 @@
         <span class="brand-mark" aria-hidden="true">C</span>
         <span><strong>Cortex HireScreen</strong><small>AI-powered CV screening</small></span>
       </a>
-      <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">API docs <span aria-hidden="true">↗</span></a>
+      <div class="header-actions">
+        <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">API docs <span aria-hidden="true">↗</span></a>
+        <button id="signout-button" class="button button-quiet auth-signout" type="button" hidden>Sign out</button>
+      </div>
     </header>
 
     <main id="auth-panel" class="auth-panel" hidden>
@@ -33,7 +36,6 @@
         <button id="auth-mode" class="text-button" type="button">Create an account</button>
       </div>
     </main>
-    <button id="signout-button" class="button button-quiet auth-signout" type="button" hidden>Sign out</button>
     <main id="app-workspace" class="workspace" hidden>
       <section class="hero" aria-labelledby="page-title">
         <div>

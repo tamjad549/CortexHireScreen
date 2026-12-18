@@ -117,15 +117,16 @@ function candidateCard(candidate, index, jobSkillCount, requiredExperienceYears)
 
   const evaluations = element("div", "candidate-evaluations");
   const skillMatch = candidate.skills_match_percentage;
-  const skillValue = skillMatch == null ? "No role skills detected" : `${skillMatch.toFixed(1)}%`;
+  const skillValue = jobSkillCount === 0
+    ? "N/A"
+    : skillMatch == null ? "No role skills detected" : `${skillMatch.toFixed(1)}%`;
   const experienceYears = Number(candidate.experience_years) || 0;
-  let experienceValue = experienceYears > 0
-    ? `${experienceYears} years found · no minimum stated`
-    : "No experience years found in resume text";
-  if (requiredExperienceYears != null) {
+  let experienceValue = "Not stated";
+  if (experienceYears > 0 && requiredExperienceYears != null) {
     const relation = experienceYears >= requiredExperienceYears ? "Meets" : "Below";
-    const detected = experienceYears > 0 ? "" : " (none detected)";
-    experienceValue = `${relation}: ${experienceYears} / ${requiredExperienceYears} years${detected}`;
+    experienceValue = `${relation}: ${experienceYears} / ${requiredExperienceYears} years`;
+  } else if (experienceYears > 0) {
+    experienceValue = `${experienceYears} years found · no minimum stated`;
   }
   const addMetric = (label, value, className = "") => {
     const metric = element("div", `evaluation-metric ${className}`);
